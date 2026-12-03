@@ -1,0 +1,22 @@
+definition_version: 2
+entities:
+  streamlit_app:
+    type: streamlit
+    meta:
+      use_mixins:
+        - streamlit_shared
+    identifier:
+      name: DB_CLONE
+      database: CLONE_TOOL_DB
+      schema: APPS
+mixins:
+  streamlit_shared:
+    artifacts:
+      - pyproject.toml
+      - streamlit_app.py
+      - clone_logic.py
+      - .streamlit/config.toml
+    title: db_clone
+    query_warehouse: CLONE_TOOL_WH
+    compute_pool: SYSTEM_COMPUTE_POOL_CPU
+    main_file: streamlit_app.py

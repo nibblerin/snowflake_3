@@ -1,0 +1,29 @@
+# Snowsight Workspaces technical files
+.folder
+**/.folder
+
+# Temporary / scratch SQL files
+*НЕ НУЖНО*
+*.tmp.sql
+
+# Streamlit secrets & local Snowflake credentials
+.streamlit/secrets.toml
+.snowflake/
+connections.toml
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
