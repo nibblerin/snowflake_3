@@ -147,16 +147,12 @@ def build_sql(target, source, dev_role, ro_role):
         f"GRANT SELECT ON ALL TABLES IN DATABASE {target} TO ROLE {ro_role};",
         f"GRANT SELECT ON ALL VIEWS IN DATABASE {target} TO ROLE {ro_role};",
         f"GRANT SELECT ON ALL DYNAMIC TABLES IN DATABASE {target} TO ROLE {ro_role};",
-        f"GRANT USAGE, READ ON ALL STAGES IN DATABASE {target} TO ROLE {ro_role};",
-        f"GRANT USAGE ON ALL FILE FORMATS IN DATABASE {target} TO ROLE {ro_role};",
         f"GRANT USAGE ON ALL FUNCTIONS IN DATABASE {target} TO ROLE {ro_role};",
         # 2. Read-only future grants (for objects created later by developers)
         f"GRANT USAGE ON FUTURE SCHEMAS IN DATABASE {target} TO ROLE {ro_role};",
         f"GRANT SELECT ON FUTURE TABLES IN DATABASE {target} TO ROLE {ro_role};",
         f"GRANT SELECT ON FUTURE VIEWS IN DATABASE {target} TO ROLE {ro_role};",
         f"GRANT SELECT ON FUTURE DYNAMIC TABLES IN DATABASE {target} TO ROLE {ro_role};",
-        f"GRANT USAGE, READ ON FUTURE STAGES IN DATABASE {target} TO ROLE {ro_role};",
-        f"GRANT USAGE ON FUTURE FILE FORMATS IN DATABASE {target} TO ROLE {ro_role};",
         f"GRANT USAGE ON FUTURE FUNCTIONS IN DATABASE {target} TO ROLE {ro_role};",
     ]
 
