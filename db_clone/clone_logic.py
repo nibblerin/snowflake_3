@@ -136,27 +136,14 @@ def validate_inputs(target, source, dev_role, ro_role, allowed_user_dev_roles):
 
 
 def build_sql(target, source, dev_role, ro_role):
-    """Generate ordered SQL statements for zero-copy clone and RBAC setup."""
+    """Generate ordered SQL statements for zero-copy clone and clean RBAC setup."""
     s = [
         f"DROP DATABASE IF EXISTS {target};",
         f"CREATE DATABASE {target} CLONE {source};",
         f"ALTER DATABASE {target} SET COMMENT = '{TOOL_COMMENT}';",
-        # 1. Read-only grants on existing objects (applied BEFORE ownership transfer)
-        f"GRANT USAGE ON DATABASE {target} TO ROLE {ro_role};",
-        f"GRANT USAGE ON ALL SCHEMAS IN DATABASE {target} TO ROLE {ro_role};",
-        f"GRANT SELECT ON ALL TABLES IN DATABASE {target} TO ROLE {ro_role};",
-        f"GRANT SELECT ON ALL VIEWS IN DATABASE {target} TO ROLE {ro_role};",
-        f"GRANT SELECT ON ALL DYNAMIC TABLES IN DATABASE {target} TO ROLE {ro_role};",
-        f"GRANT USAGE ON ALL FUNCTIONS IN DATABASE {target} TO ROLE {ro_role};",
-        # 2. Read-only future grants (for objects created later by developers)
-        f"GRANT USAGE ON FUTURE SCHEMAS IN DATABASE {target} TO ROLE {ro_role};",
-        f"GRANT SELECT ON FUTURE TABLES IN DATABASE {target} TO ROLE {ro_role};",
-        f"GRANT SELECT ON FUTURE VIEWS IN DATABASE {target} TO ROLE {ro_role};",
-        f"GRANT SELECT ON FUTURE DYNAMIC TABLES IN DATABASE {target} TO ROLE {ro_role};",
-        f"GRANT USAGE ON FUTURE FUNCTIONS IN DATABASE {target} TO ROLE {ro_role};",
     ]
-
-    # 3. Development role ownership (nested objects first, schemas next, database last)
+#owned objects can be specified explicitly if there is an established policy or could be a func to get all the existing objects from the db like SHOW OBJECTS
+#here i chose
     owned_objects = (
         "TABLES",
         "VIEWS",
@@ -168,6 +155,30 @@ def build_sql(target, source, dev_role, ro_role):
         "PROCEDURES",
         "SCHEMAS",
     )
+
+    # 1. strips any inherited grants from the source database while ACCOUNTADMIN owns the objects
+    for obj in owned_objects:
+        s.append(
+            f"GRANT OWNERSHIP ON ALL {obj} IN DATABASE {target} "
+            f"TO ROLE ACCOUNTADMIN REVOKE CURRENT GRANTS;"
+        )
+
+    # 2. applies clean Read-Only grants for ro_role (existing + future objects)
+    s.extend([
+        f"GRANT USAGE ON DATABASE {target} TO ROLE {ro_role};",
+        f"GRANT USAGE ON ALL SCHEMAS IN DATABASE {target} TO ROLE {ro_role};",
+        f"GRANT SELECT ON ALL TABLES IN DATABASE {target} TO ROLE {ro_role};",
+        f"GRANT SELECT ON ALL VIEWS IN DATABASE {target} TO ROLE {ro_role};",
+        f"GRANT SELECT ON ALL DYNAMIC TABLES IN DATABASE {target} TO ROLE {ro_role};",
+        f"GRANT USAGE ON ALL FUNCTIONS IN DATABASE {target} TO ROLE {ro_role};",
+        f"GRANT USAGE ON FUTURE SCHEMAS IN DATABASE {target} TO ROLE {ro_role};",
+        f"GRANT SELECT ON FUTURE TABLES IN DATABASE {target} TO ROLE {ro_role};",
+        f"GRANT SELECT ON FUTURE VIEWS IN DATABASE {target} TO ROLE {ro_role};",
+        f"GRANT SELECT ON FUTURE DYNAMIC TABLES IN DATABASE {target} TO ROLE {ro_role};",
+        f"GRANT USAGE ON FUTURE FUNCTIONS IN DATABASE {target} TO ROLE {ro_role};",
+    ])
+
+    # 3. transfers ownership to dev_role, preserving ONLY the clean ro_role grants
     for obj in owned_objects:
         s.append(
             f"GRANT OWNERSHIP ON ALL {obj} IN DATABASE {target} "
@@ -179,9 +190,7 @@ def build_sql(target, source, dev_role, ro_role):
 
     return s
 
-
 def log_clone(session, viewer, source, target, dev_role, ro_role):
-    """Best-effort audit record. Returns an error string, or None on success."""
     esc = lambda v: str(v).replace("'", "''")
     try:
         session.sql(
