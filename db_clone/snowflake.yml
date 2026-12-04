@@ -19,4 +19,8 @@ mixins:
     title: db_clone
     query_warehouse: CLONE_TOOL_WH
     compute_pool: SYSTEM_COMPUTE_POOL_CPU
+    grants:
+      - privilege: USAGE
+        role: ACCOUNTADMIN
+        with_grant_option: true
     main_file: streamlit_app.py
